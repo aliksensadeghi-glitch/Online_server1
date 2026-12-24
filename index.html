@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>شب تشریح | بازی جلالی</title>
+<meta name="claude:search" content="A Persian third-person 3D zombie sword game on a campus inspired by the Tehran University of Medical Sciences faculty building. You play Jalali: find the legendary sword hidden in the secret underground chamber of the Medical Faculty, jump, dodge, block, fire sword beams and fight cadavers including the giant boss Changiz, with Dr. Kashani and Dr. Dousti as independent sword-wielding allies, Ehsan, and students around the yard.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="red"></div>
+<div id="shieldTint"></div>
+<div id="crosshair"><div id="crosshairDot"></div></div>
+<div id="dragonCrosshair"><div id="dragonCrosshairDot"></div></div>
+<canvas id="map" width="120" height="120"></canvas>
+<div id="hud" class="p">
+  <div>جلالی <span id="blkStat" style="color:#38bdf8;font-size:11px"></span></div>
+  <div id="bar"><div id="hp"></div></div>
+  <div id="armorBar" style="height:6px;background:#1e293b;border-radius:4px;margin:2px 0 4px;overflow:hidden"><div id="armorFill" style="height:100%;width:0%;background:#3b82f6;border-radius:4px;transition:width .15s"></div></div>
+  <div id="goal"></div>
+  <div id="chargeBox">شارژ شلیک: <span id="hitTxt">۰/۷</span></div>
+  <div id="chargeBar"><div id="chargeFill"></div></div>
+  <div id="stamBox">استامینا: <span id="stamTxt">۱۰۰٪</span></div>
+  <div id="stamBar"><div id="stamFill"></div></div>
+  <div id="foodBox" style="font-size:12px;margin-top:3px;color:#cbd5e1">غذا: <span id="foodTxt">۱۰۰٪</span> | سکه: <span id="coinTxt" style="color:#facc15">۰</span> 🪙</div>
+  <div id="foodBar" style="height:6px;background:#1e293b;border-radius:4px;margin-top:2px;overflow:hidden"><div id="foodFill" style="height:100%;width:100%;background:linear-gradient(90deg,#f97316,#facc15);border-radius:4px;transition:width .2s"></div></div>
+  <div id="todTxt" style="font-size:12px;margin-top:4px"></div>
+  <div style="position:relative;height:8px;border-radius:4px;margin:2px 0;direction:ltr;background:linear-gradient(90deg,#2e1065 0%,#2e1065 20%,#fb923c 26%,#fde047 32%,#fde047 68%,#f97316 75%,#2e1065 82%,#2e1065 100%)"><div id="todMark" style="position:absolute;top:-2px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 4px #000"></div></div>
+  <div id="alliesHp" style="font-size:11px;margin-top:3px;color:#9fffb0;display:none"></div>
+  <div id="cntTxt" style="font-size:12px;margin-top:3px"></div>
+</div>
+<div id="msg" class="p"></div>
+<div id="onlineBadge"></div>
+<button id="pauseBtn" style="position:fixed;left:8px;top:calc(134px + env(safe-area-inset-top,0px));padding:6px 14px;font-size:13px;background:#334155;color:#f8fafc;border:1px solid #ffffff33;display:none;z-index:20">⏸ توقف</button>
+<div id="shopOv" style="position:fixed;inset:0;background:#060a10cc;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:35">
+  <div style="background:#0f172a;border:2px solid #e8c04a;border-radius:16px;padding:18px 24px;width:min(90%,360px)">
+    <h2 style="color:#e8c04a;margin:0 0 8px;font-size:24px">🛒 بقالی وحید</h2>
+    <div style="margin-bottom:12px;font-size:14px">سکه طلای تو: <b id="shopCoins" style="color:#facc15">۰</b> 🪙</div>
+    <div id="shopItems" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button id="closeShop" style="margin-top:14px;background:#475569;color:#fff;font-size:14px;padding:8px 20px">بستن</button>
+  </div>
+</div>
+
+<div id="quizOv" class="quiz-ov">
+  <div class="quiz-card">
+    <h3>🛡️ آزمون اکبر سلطانی (سپر بقراط)</h3>
+    <div id="quizStep" style="font-size:12px;color:#7dd3fc">سوال ۱ از ۳</div>
+    <div id="quizQ" class="quiz-q"></div>
+    <div id="quizOpts" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="quizErr" style="color:#f87171;font-size:13px;min-height:18px"></div>
+    <button id="quizCloseBtn" class="mp-btn sec sm" style="align-self:center">بستن</button>
+  </div>
+</div>
+
+<div id="pauseOv" style="position:fixed;inset:0;background:#060a10cc;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:30;gap:10px">
+  <h2 style="color:#e8c04a;font-size:32px;margin:0 0 6px">بازی متوقف شد</h2>
+  <div id="pauseInfo" style="color:#cbd5e1;font-size:13px;max-width:320px"></div>
+  <button id="resumeBtn">ادامه بازی</button>
+  <button id="saveStageBtn" class="mp-btn blue" style="display:none;border-radius:99px;padding:10px 26px;font-size:15px">💾 سیو کردن مرحله برای روم</button>
+  <button id="leaveToMenuBtn" class="mp-btn sec" style="border-radius:99px;padding:8px 22px;font-size:14px">خروج به منو</button>
+</div>
+<button id="use"></button>
+<button id="finishBtn" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:linear-gradient(135deg,#ec4899,#facc15);color:#1a1204;font-size:18px;font-weight:900;padding:12px 28px;display:none;z-index:25;box-shadow:0 0 24px #facc15aa">🎉 اتمام بازی و جشن پیروزی</button>
+
+<button id="aim" aria-label="نشانه‌گیری">🎯</button>
+<button id="blk" aria-label="دفاع">🛡️</button>
+<button id="shot" aria-label="شلیک">⚡<br>شلیک</button>
+<button id="sw" aria-label="تغییر سلاح" style="position:fixed;right:180px;bottom:calc(100px + env(safe-area-inset-bottom,0px));width:60px;height:52px;font-size:13px;background:#f59e0b;color:#0f172a;display:none;align-items:center;justify-content:center;padding:0">🔄<br>سلاح</button>
+<button id="jmp" aria-label="پرش">⬆️</button>
+<button id="runBtn" aria-label="سرعت">🏃<br>سرعت</button>
+<button id="atk" aria-label="ضربه">⚔️</button>
+
+
+<!-- ۱. صفحه انتخاب نام کاربری (اجباری و یکتا) + انتخاب اسکین -->
+<div id="userScr" class="mp-screen" style="display:flex">
+  <div class="mp-card">
+    <h2>شب تشریح</h2>
+    <p style="margin:0;font-size:13px;color:#cbd5e1">قبل از شروع بازی، یک <b>نام کاربری متمایز</b> (غیرتکراری) و <b>اسکین شخصیت</b> خودت را انتخاب کن.</p>
+    <input id="usernameInput" class="mp-input" type="text" maxlength="20" placeholder="مثلاً: Jalali_Hero یا علی_پزشک" autocomplete="off">
+    <div id="usernameErr" class="mp-err"></div>
+    <h3>🎭 انتخاب اسکین شخصیت</h3>
+    <div id="skinGridUser" class="skin-grid"></div>
+    <button id="confirmUserBtn" class="mp-btn" style="font-size:17px;padding:12px">تایید و ادامه</button>
+  </div>
+</div>
+
+<!-- ۲. صفحه انتخاب حالت بازی: تک نفره یا آنلاین -->
+<div id="modeScr" class="mp-screen">
+  <div class="mp-card">
+    <h2>انتخاب حالت بازی</h2>
+    <div style="font-size:14px;color:#e2e8f0">خوش اومدی <b id="modeUserLbl" style="color:#facc15"></b>!</div>
+    <div class="mp-row" style="flex-direction:column;gap:12px;margin-top:6px">
+      <button id="singleBtn" class="mp-btn" style="font-size:18px;padding:14px">🎮 بازی تک نفره (آفلاین)</button>
+      <button id="onlineBtn" class="mp-btn blue" style="font-size:18px;padding:14px">🌐 بازی آنلاین (چندنفره با دوستان)</button>
+      <button id="changeUserBtn" class="mp-btn sec sm" style="align-self:center;margin-top:4px">✏️ تغییر نام کاربری یا اسکین</button>
+    </div>
+  </div>
+</div>
+
+<!-- ۳. صفحه منوی آنلاین: ایجاد روم، جستجوی روم، بازگشت -->
+<div id="onlineScr" class="mp-screen">
+  <div class="mp-card">
+    <h2>🌐 بازی آنلاین با دوستان</h2>
+    <div style="font-size:12px;color:#94a3b8">پلیر: <b id="onlineUserLbl" style="color:#facc15"></b> | اسکین: <b id="onlineSkinLbl" style="color:#7dd3fc"></b></div>
+    <button id="openCreateRoomBtn" class="mp-btn green" style="font-size:16px;padding:12px">➕ ایجاد روم جدید</button>
+    <div style="border-top:1px solid #334155;padding-top:12px;display:flex;flex-direction:column;gap:8px">
+      <h3 style="margin:0">🔍 جستجوی روم با کد</h3>
+      <div class="mp-row" style="flex-wrap:nowrap">
+        <input id="searchRoomInput" class="mp-input" type="text" maxlength="10" placeholder="کد روم (مثلاً AB12CD)" style="direction:ltr;text-transform:uppercase">
+        <button id="searchRoomBtn" class="mp-btn blue" style="white-space:nowrap">جستجو</button>
+      </div>
+      <div id="searchRoomResult" class="search-res"></div>
+    </div>
+    <div id="onlineMsg" class="mp-err"></div>
+    <button id="onlineBackBtn" class="mp-btn sec">↩ بازگشت به صفحه قبل</button>
+  </div>
+</div>
+
+<!-- ۴. صفحه ایجاد روم -->
+<div id="createRoomScr" class="mp-screen">
+  <div class="mp-card">
+    <h2>➕ ایجاد روم جدید</h2>
+    <p style="margin:0;font-size:13px;color:#cbd5e1">یک اسم برای روم انتخاب کن تا یک کد متمایز برای دعوت دوستانت ساخته شود.</p>
+    <input id="roomNameInput" class="mp-input" type="text" maxlength="24" placeholder="نام روم (مثلاً: تیم پزشکی ۶)" autocomplete="off">
+    <div id="createRoomErr" class="mp-err"></div>
+    <div class="mp-row">
+      <button id="createRoomConfirmBtn" class="mp-btn green">ساخت روم</button>
+      <button id="createRoomCancelBtn" class="mp-btn sec">بازگشت</button>
+    </div>
+  </div>
+</div>
+
+<!-- ۵. صفحه لابی روم -->
+<div id="roomScr" class="mp-screen">
+  <div class="mp-card">
+    <h2 id="roomTitleLbl">اتاق بازی</h2>
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:13px;color:#cbd5e1">کد روم:</span>
+      <span id="roomCodeLbl" class="code-pill">------</span>
+      <button id="copyRoomCodeBtn" class="mp-btn sec sm">کپی کد</button>
+    </div>
+    <div id="roomSaveLbl" style="font-size:12px;color:#4ade80;display:none"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+      <h3 style="margin:0">👥 اعضای روم (<span id="roomCountLbl">۰</span>)</h3>
+      <button id="toggleReqsBtn" class="mp-btn blue sm">📩 درخواست‌ها <span id="reqCountBadge" class="req-badge" style="display:none">۰</span></button>
+    </div>
+    <div id="roomMembersList" class="member-list"></div>
+    <div id="roomReqsBox" style="display:none;background:#111c33;border:1px solid #38bdf866;border-radius:12px;padding:10px;text-align:right">
+      <div style="font-size:13px;font-weight:700;color:#7dd3fc;margin-bottom:6px">درخواست‌های عضویت</div>
+      <div id="roomReqsList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div id="roomStatusMsg" class="mp-ok"></div>
+    <select id="modeSel2" class="mp-input" style="margin:6px 0"><option value="1">🎓 مود ۱: شب تشریح</option><option value="2">🏰 مود ۲: دفاع از قلعه</option></select>
+    <div class="mp-row">
+      <button id="roomStartBtn" class="mp-btn green" style="font-size:16px">▶️ شروع بازی</button>
+      <button id="roomLeaveBtn" class="mp-btn red">🚪 خروج از روم</button>
+    </div>
+  </div>
+</div>
+
+<div id="ov" style="display:none">
+  <h1 id="ttl">شب تشریح</h1>
+  <p id="story">نیمه‌شبه و جسدهای سردخانه‌ی گروه آناتومی زنده شدن! تو «جلالی» هستی. شمشیر افسانه‌ای داخل دانشکده‌ی پزشکی پنهان شده؛ باید دنبالش بگردی! فقط فرد برگزیده می‌تونه این شمشیر رو برداره. دکتر کاشانی و دکتر دوستی هم با شمشیراشون میان کمکت. مواظب «چنگیز»، رئیس جسدها، باش!</p>
+  <div id="keysBox">
+    <div style="text-align:center;font-weight:700;color:#e8c04a;margin-bottom:6px">🎮 آموزش دکمه‌ها و کنترل بازی</div>
+    <div id="keysGrid">
+      <div><b>حرکت:</b> <span class="kbd">WASD</span> / جهت‌نما</div>
+      <div><b>دوربین:</b> حرکت ماوس</div>
+      <div><b>ضربه با شمشیر:</b> کلیک چپ / <span class="kbd">F</span></div>
+      <div><b>دفاع / بلاک:</b> نگه‌داشتن کلیک راست / <span class="kbd">B</span></div>
+      <div><b>شلیک موج / تیر آتشین:</b> <span class="kbd">Q</span></div>
+      <div><b>تغییر سلاح (شمشیر/تیرکمون):</b> <span class="kbd">R</span></div>
+      <div><b>پرش:</b> <span class="kbd">Space</span></div>
+      <div><b>تعامل / برداشتن شمشیر:</b> <span class="kbd">E</span></div>
+      <div><b>دویدن:</b> <span class="kbd">Shift</span></div>
+      <div><b>توقف بازی:</b> <span class="kbd">P</span> / <span class="kbd">Esc</span></div>
+    </div>
+    <div style="margin-top:6px;padding-top:6px;border-top:1px solid #ffffff1a;font-size:12px;opacity:.85">
+      <b>موبایل:</b> نیمه‌ی چپ برای حرکت (کشیدن به بالا = حرکت به جلو)، نیمه‌ی راست برای دوربین، ⚔️ ضربه، 🛡️ دفاع، ⚡ شلیک، ⬆️ پرش
+    </div>
+  </div>
+      <select id="modeSel1" class="mp-input" style="margin:6px 0"><option value="1">🎓 مود ۱: شب تشریح</option><option value="2">🏰 مود ۲: دفاع از قلعه</option></select>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="go">شروع بازی</button><button id="ovBackBtn" class="mp-btn sec" style="border-radius:99px;padding:10px 22px">بازگشت</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<button class="xb" id="xChatBtn" style="left:8px;top:calc(174px + env(safe-area-inset-top,0px))">💬</button>
+<button class="xb" id="xDrop" style="left:56px;top:calc(174px + env(safe-area-inset-top,0px))">انداختن سلاح</button>
+<div id="xPanel"></div>
+<div id="xChat"><div id="xLog" style="max-height:35vh;overflow:auto"></div><input id="xIn" maxlength="120" placeholder="پیام..." style="width:70%"><button id="xSend">ارسال</button></div>
+<div id="xRot" style="display:none;position:fixed;z-index:8999;top:35%;left:10%;right:10%;text-align:center;background:#000c;color:#fde047;padding:14px;border-radius:12px;font:15px Tahoma;pointer-events:none">📱 گوشی را افقی بگیر (چرخش خودکار را روشن کن)</div>
+<button class="xb" id="xMic" style="left:104px;top:calc(214px + env(safe-area-inset-top,0px));display:none">🎤 خاموش</button>
+<button class="xb" id="xRideBtn" style="left:8px;top:calc(254px + env(safe-area-inset-top,0px));display:none"></button>
+<button class="xb" id="xIn1" style="left:8px;top:calc(214px + env(safe-area-inset-top,0px));display:none">🔍+</button>
+<button class="xb" id="xOut1" style="left:56px;top:calc(214px + env(safe-area-inset-top,0px));display:none">🔍−</button>
+<button id="xGiveBtn" title="انتقال سکه">🪙</button>
+<div id="xGive"><div class="mp-card"></div></div>
+<script src="game.js"></script>
+</body>
+</html>
